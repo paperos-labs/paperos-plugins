@@ -1,6 +1,6 @@
 ---
 name: paperos-api-integration
-description: Set up a partner application's PaperOS integration or add PaperOS data to the user's own app, with or without the PaperOS SSO gate and regardless of hosting. Use for registration, setup tickets, linked accounts, workspace tokens, reports, batch uploads, records, documents, or database sync. Not for general PaperOS data work in chat.
+description: Set up a partner application's PaperOS integration or add PaperOS data to the user's own app, with or without the PaperOS SSO gate and regardless of hosting. Use for registration, setup tickets, linked accounts, workspace tokens, reports, batch uploads, records, documents, database sync, or the signed-in user's documents, rooms, and shared reports across workspaces. Not for general PaperOS data work in chat.
 ---
 
 # Integrate the PaperOS Developer API into the user's app
@@ -21,10 +21,11 @@ read the topics the request needs:
 | Need | Topic |
 |---|---|
 | App without the PaperOS gate: registration, setup/status, linked accounts, workspace tokens | `get_paperos_api_integration_guide(topic="partner-integration")` |
-| SSO gate token handling and Developer API limitations | `get_paperos_api_integration_guide(topic="auth")` |
+| SSO gate token handling for both route families, and Developer API limitations | `get_paperos_api_integration_guide(topic="auth")` |
 | Report data | `get_paperos_api_integration_guide(topic="reports")` |
 | Statement / CSV batch uploads | `get_paperos_api_integration_guide(topic="batch-uploads")` |
 | Add or update records, documents | `get_paperos_api_integration_guide(topic="records")` |
+| The signed-in user's documents, rooms, and shared reports across workspaces (user routes, SSO-gated apps) | `get_paperos_api_integration_guide(topic="user")` |
 | App has its own database | `get_paperos_api_integration_guide(topic="sync")` |
 | Before reporting done | `get_paperos_api_integration_guide(topic="checklist")` |
 
@@ -32,9 +33,12 @@ Use only tools advertised by the connected server and topics listed by the guide
 The integration toolkit was deployed on October 30, 2026; an older server may
 not expose it. Updating the plugin does not deploy the server.
 If a required tool or topic is absent, report the server/plugin version mismatch.
-Use documented endpoints on their documented service: PaperOS `/api/v1/*` data
-and registration routes differ from deploy's setup-request REST API. Do not
-substitute PaperOS internal `/api/*` or `/api/public/*` routes.
+Use documented endpoints on their documented service. The PaperOS Developer API
+is the `/api/v1/*` workspace-data and registration routes plus the user routes
+(`/api/user/document`, `/api/user/rooms`, `/api/user/report`) and the exchange
+they use, `POST /api/authn/access_token`. Deploy's setup-request REST API is a
+separate service. Do not substitute other PaperOS `/api/*` or `/api/public/*`
+routes; they are internal.
 
 ## Partner registration (no app SSO gate required)
 
@@ -136,10 +140,30 @@ account creation, workspace-token issuance, or data calls.
 ## SSO gate token flow
 
 The SSO gate forwards the user's **OAuth access token**, not an ID token or an
-already account-scoped PaperOS token. Pass it directly as Bearer to the selected
-workspace's API URL. PaperOS checks membership and obtains the account-scoped
-token internally; a reports request returns reports, not tokens. Do not add an
-OAuth-to-ID-token conversion or a separate account-token call as a prerequisite.
+already account-scoped PaperOS token. Both route families start from it and use
+the same PaperOS exchange endpoint; they differ in who calls it:
+
+- **Workspace routes** (`/api/v1/orgs/{org_id}/...`): pass the gate token
+  directly as Bearer to the selected workspace's API URL. PaperOS checks
+  membership and obtains the account-scoped token internally; a reports request
+  returns reports, not tokens. Add no OAuth-to-ID-token conversion or separate
+  account-token call before these requests.
+- **User routes** (`/api/user/document`, `/api/user/rooms`, `/api/user/report`):
+  the documents, rooms, and shared reports that any workspace has sent or
+  shared with the signed-in user. On each request, exchange the gate token at
+  `POST /api/authn/access_token` with the body `{}`, then call the route with
+  the returned `id_token`. Never cache, store, or log it. These routes are for
+  SSO-gated apps; partner tokens get `404 USER_NOT_FOUND`. Read `user` for the
+  contract, errors, and which response fields are credentials.
+
+How access is layered: a user belongs to one or more workspaces (accounts), and
+a workspace's data is available only to its members, through the workspace
+routes. Workspaces can also send or share specific items with a person by email
+or access code (documents to sign, report rows, rooms), member or not. The user
+routes return those items from every workspace; they are not a combined view of
+the user's workspaces. So pick the family by whose view the app shows: a
+workspace's full data for its members, or what was sent to one person. An
+investor-facing app usually wants the user routes.
 
 Use public `org_...` IDs from List Orgs. Here org/workspace/account means a
 PaperOS data context, not a GitHub organization. If explicit account-token
@@ -167,8 +191,9 @@ Before writing code, establish:
 - Keep PaperOS calls server-side with a base URL from an env var such as
   `PAPEROS_API_BASE_URL`, defaulting to `https://staging.paperos.dev`.
   For the gate flow, read the OAuth token **per request** from
-  `X-Auth-Request-Access-Token`, send it as `Authorization: Bearer`, and map
-  errors by the API's `code` field. Failed gate renewal can require sign-in.
+  `X-Auth-Request-Access-Token`. Send it as `Authorization: Bearer` to workspace
+  routes; for user routes, exchange it for an ID token first and send that.
+  Map errors by the API's `code` field. Failed gate renewal can require sign-in.
   For the partner flow, follow its guide's token issuance and endpoint
   compatibility limits. The token tool supports setup/verification; the app's
   runtime code calls the documented PaperOS token endpoint with its own context.
@@ -185,6 +210,8 @@ Before writing code, establish:
 - **No tokens in the browser.** Never return, embed, or expose the PaperOS
   token to client-side JavaScript, URLs, or JS-readable cookies. Never log it or
   store it in the database; redact it in request logging and error reporting.
+  The same applies to ID tokens and to the credentials inside user-route
+  responses: room codes, `exchange_token`s, and the user's own signing entries.
 - **Never ask for passwords or tokens in chat.** The gate supplies tokens for
   the SSO flow; registration/recovery tools supply partner credentials for
   server-side secret configuration. Keep both out of frontend config and Git.

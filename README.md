@@ -21,7 +21,7 @@ claude plugin marketplace add paperos-labs/paperos-plugins
 | Plugin | Install | What it does |
 |---|---|---|
 | **paperos-entity-setup** | `paperos-entity-setup@paperos` | Form & manage PaperOS legal entities (LLC, C-Corp, LP, funds) in chat — formation workflow, field predictions, review dashboards, and the PaperOS knowledge bases. |
-| **paperos-deploy-mcp** | `paperos-deploy-mcp@paperos` | Deploy and manage apps and independent PostgreSQL databases. Set up PaperOS partner integrations: registration, credentials, setup tickets, linked accounts, and workspace tokens, regardless of app hosting or login. Guide your app's PaperOS API integration (reports, batch uploads, records, DB sync). |
+| **paperos-deploy-mcp** | `paperos-deploy-mcp@paperos` | Deploy and manage apps and independent PostgreSQL databases. Set up PaperOS partner integrations: registration, credentials, setup tickets, linked accounts, and workspace tokens, regardless of app hosting or login. Guide your app's PaperOS API integration (reports, batch uploads, records, DB sync, and the signed-in user's documents, rooms, and shared reports). |
 | **paperos-transcript-extractor** | `paperos-transcript-extractor@paperos` | Run Entity Setup from your onboarding material — drop in a call transcript, notes, or documents and review extracted questionnaire answers in an embedded UI. |
 | **paperos-core-mcp** | `paperos-core-mcp@paperos` | Query PaperOS staging workspaces, reports, documents, signature status, and investor records; submit batch CSV uploads. [Setup](core/README.md). |
 
