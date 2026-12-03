@@ -38,7 +38,7 @@ skill. This workflow requires no deployment or SSO gate.
 | `create_postgres_database(name)` | Create a user-owned PostgreSQL database with generated credentials; return connection strings. |
 | `list_postgres_databases()` | List the caller's database IDs, names, status, and secret connection strings. |
 | `delete_postgres_database(database_id)` | Permanently delete one database and its login, not the shared container. |
-| `get_paperos_api_integration_guide(topic="overview")` | Read-only guide for making the user's app call the PaperOS Developer API (reports, batch uploads, records, DB sync, and the signed-in user's documents, rooms, and shared reports). Used by the `paperos-api-integration` skill. |
+| `get_paperos_api_integration_guide(topic="overview")` | Read-only guide for making the user's app call the PaperOS Developer API (reports, batch uploads, records, DB sync, and the signed-in user's documents, rooms, shared forms, and shared reports). Used by the `paperos-api-integration` skill. |
 | `list_paperos_workspaces()` | List accessible PaperOS workspaces for choosing registration ownership. |
 | `list_paperos_integrations(owner_org_id)` | List visible registrations in the owning PaperOS workspace; metadata only. |
 | `get_paperos_integration(owner_org_id, client_id)` | Read an existing registration and recover its credentials; output contains secrets. |
