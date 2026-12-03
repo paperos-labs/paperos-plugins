@@ -1,6 +1,6 @@
 ---
 name: paperos-api-integration
-description: Set up a partner application's PaperOS integration or add PaperOS data to the user's own app, with or without the PaperOS SSO gate and regardless of hosting. Use for registration, setup tickets, linked accounts, workspace tokens, reports, batch uploads, records, documents, database sync, or the signed-in user's documents, rooms, and shared reports across workspaces. Not for general PaperOS data work in chat.
+description: Set up a partner application's PaperOS integration or add PaperOS data to the user's own app, with or without the PaperOS SSO gate and regardless of hosting. Use for registration, setup tickets, linked accounts, workspace tokens, reports, batch uploads, records, documents, database sync, or the signed-in user's documents, rooms, shared forms, and shared reports across workspaces. Not for general PaperOS data work in chat.
 ---
 
 # Integrate the PaperOS Developer API into the user's app
@@ -25,7 +25,7 @@ read the topics the request needs:
 | Report data | `get_paperos_api_integration_guide(topic="reports")` |
 | Statement / CSV batch uploads | `get_paperos_api_integration_guide(topic="batch-uploads")` |
 | Add or update records, documents | `get_paperos_api_integration_guide(topic="records")` |
-| The signed-in user's documents, rooms, and shared reports across workspaces (user routes, SSO-gated apps) | `get_paperos_api_integration_guide(topic="user")` |
+| The signed-in user's documents, rooms, shared forms, and shared reports across workspaces (user routes, SSO-gated apps) | `get_paperos_api_integration_guide(topic="user")` |
 | App has its own database | `get_paperos_api_integration_guide(topic="sync")` |
 | Before reporting done | `get_paperos_api_integration_guide(topic="checklist")` |
 
@@ -35,9 +35,10 @@ not expose it. Updating the plugin does not deploy the server.
 If a required tool or topic is absent, report the server/plugin version mismatch.
 Use documented endpoints on their documented service. The PaperOS Developer API
 is the `/api/v1/*` workspace-data and registration routes plus the user routes
-(`/api/user/document`, `/api/user/rooms`, `/api/user/report`). Deploy's
-setup-request REST API is a separate service. Do not substitute other PaperOS
-`/api/*` or `/api/public/*` routes; they are internal.
+(`/api/v1/user/documents`, `/api/user/rooms`, `/api/user/shared-forms`,
+`/api/v1/user/reports`). Deploy's setup-request REST API is a separate service.
+Do not substitute other PaperOS `/api/*` or `/api/public/*` routes; they are
+internal.
 
 ## Partner registration (no app SSO gate required)
 
@@ -147,20 +148,22 @@ account-token call as a prerequisite to either:
   workspace's API URL. PaperOS checks membership and obtains the
   account-scoped token internally; a reports request returns reports, not
   tokens.
-- **User routes** (`/api/user/document`, `/api/user/rooms`, `/api/user/report`):
-  the documents, rooms, and shared reports that any workspace has sent or
-  shared with the signed-in user. Send the same gate token as is. These routes
-  are for SSO-gated apps; partner tokens get `404 USER_NOT_FOUND`. Read `user`
-  for the contract, errors, and which response fields are credentials.
+- **User routes** (`/api/v1/user/documents`, `/api/user/rooms`,
+  `/api/user/shared-forms`, `/api/v1/user/reports`): the documents, rooms,
+  shared forms, and shared reports that any workspace has sent or shared with
+  the signed-in user. Send the same gate token as is. These routes are for
+  SSO-gated apps. Use the two `/api/v1/user` routes for documents and
+  reports, never the raw `/api/user/document` or `/api/user/report`. Read
+  `user` for the contract, errors, and which response fields are credentials.
 
 How access is layered: a user belongs to one or more workspaces (accounts), and
 a workspace's data is available only to its members, through the workspace
 routes. Workspaces can also send or share specific items with a person by email
-or access code (documents to sign, report rows, rooms), member or not. The user
-routes return those items from every workspace; they are not a combined view of
-the user's workspaces. So pick the family by whose view the app shows: a
-workspace's full data for its members, or what was sent to one person. An
-investor-facing app usually wants the user routes.
+or access code (documents to sign, forms to fill in, report rows, rooms),
+member or not. The user routes return those items from every workspace; they
+are not a combined view of the user's workspaces. So pick the family by whose
+view the app shows: a workspace's full data for its members, or what was sent
+to one person. An investor-facing app usually wants the user routes.
 
 Use public `org_...` IDs from List Orgs. Here org/workspace/account means a
 PaperOS data context, not a GitHub organization. If explicit account-token
