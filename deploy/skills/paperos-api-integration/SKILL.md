@@ -131,8 +131,8 @@ Customer creation/listing and token issuance use the existing PaperOS
 `/api/v1/integrations/*` endpoints documented in the guide. No customer Supabase
 token exchange or PaperOS connection screen is required.
 
-Read `partner-integration` for the release verification limits, unresolved upstream
-client-secret verification/disclosure issue, and token compatibility limits.
+Read `partner-integration` for the release verification limits, the staging-first
+rollout (move to live customer data with the PaperOS team), and token compatibility limits.
 Registration or ticket completion does not prove the data integration works.
 The deployment checks did not exercise real setup completion or customer
 account creation, workspace-token issuance, or data calls.
