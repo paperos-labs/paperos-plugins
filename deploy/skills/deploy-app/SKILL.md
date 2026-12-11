@@ -10,6 +10,10 @@ This skill walks the deploy-mcp server's workflow correctly. The MCP server is n
 For changes to an **existing app**, read [Manage an Existing App](references/manage-app.md).
 Do not create another container just to update code, env vars, SSO, or DNS.
 
+An app can be shared: its owner adds members, who can redeploy and manage it
+but not destroy it or change members. See
+the Shared apps section of [Manage an Existing App](references/manage-app.md).
+
 For standalone PostgreSQL creation, connection strings, or deletion, read
 [Databases](references/databases.md). No app, repository, or template is required.
 
@@ -34,7 +38,10 @@ skill. This workflow requires no deployment or SSO gate.
 | `release_app_domain(run_id)` | Delete the custom domain's DNS records and free the name; preserve the app and SSO on its original URL. |
 | `shutdown_container(run_id)` | Request container shutdown, preserving its disk. |
 | `reboot_container(run_id)` | Request container reboot, not a code redeploy. |
-| `destroy_container(run_id)` | Permanently delete the container; retain deployment history. |
+| `destroy_container(run_id)` | Permanently delete the container; retain deployment history. Owner only. |
+| `list_app_members(app_name)` | List the app's owner and members with their roles; `pending` means the email has not signed in yet. |
+| `add_app_member(app_name, email)` | Owner only: let one more person manage the app as a member. The email's domain must be approved for the repository's GitHub organization. |
+| `remove_app_member(app_name, email)` | Owner only: revoke a member's access. The owner cannot be removed. |
 | `create_postgres_database(name)` | Create a user-owned PostgreSQL database with generated credentials; return connection strings. |
 | `list_postgres_databases()` | List the caller's database IDs, names, status, and secret connection strings. |
 | `delete_postgres_database(database_id)` | Permanently delete one database and its login, not the shared container. |
@@ -53,8 +60,8 @@ The three container tools affect the whole container, including the app, Caddy,
 and management agent. They are not app-process controls. `replace_app_env` can
 restart the app service while applying env; it is not a standalone restart tool.
 
-Use only tools advertised by the connected server; integration tools require
-the matching server release. The integration toolkit was deployed on October 30, 2026;
+Use only tools advertised by the connected server; integration and app-member
+tools require the matching server release. The integration toolkit was deployed on October 30, 2026;
 the partner guide documents the remaining upstream limits and verification gaps.
 There is no current MCP tool
 for listing deployments, reading live SSO state or starting a stopped container.
