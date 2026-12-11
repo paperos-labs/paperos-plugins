@@ -11,11 +11,12 @@ require enabling this deployment's SSO gate.
 
 ## Identify the Target
 
-SSO and env tools take `app_name` and operate for the authenticated user; live
-pushes target that user's latest active deployment for the app. Lifecycle, status,
-and logs take `run_id`. Reuse IDs from tool results or the user's identified
-dashboard deployment. Resolve ambiguous targets before mutation; do not guess
-run IDs or use another user's deployment.
+SSO and env tools take `app_name` and operate on the authenticated user's app of
+that name, or on the one shared app of that name they are a member of; live
+pushes target that app's latest active deployment. Lifecycle, status, and logs
+take `run_id`. Reuse IDs from tool results or the user's identified dashboard
+deployment. Resolve ambiguous targets before mutation; do not guess run IDs or
+use a deployment the user cannot already access.
 
 The dashboard is at the connected server's `/dashboard/`, currently
 `https://deploy.onpaper.co/dashboard/`. It lists deployments and exposes actions
@@ -152,7 +153,7 @@ blindly retry registration after an uncertain response.
 
 ## App API keys for jobs and imports
 
-The deployment owner can create multiple named **App API keys** on its dashboard
+The deployment owner or a member can create multiple named **App API keys** on its dashboard
 detail page after enabling SSO. Name each for its caller, such as "Nightly imports"
 or "Export service". Each secret is shown once; store it in the calling job's
 secret store. The eye button only shows/hides the current one-time secret. Done
@@ -286,6 +287,42 @@ connection string. Apply a requested connection change through the environment
 workflow above, preserving unrelated values. A new database is empty: creation
 does not migrate an existing provider's data or run the app's schema migrations.
 
+## Shared apps (owners and members)
+
+An app's first deployer is its owner. The owner can add members by email;
+members can redeploy, stop or reboot, read status and logs, and change env
+vars, the custom domain, the SSO gate, App API keys and monitoring, all on the
+same stored settings the owner uses. Only an owner can destroy the app or
+add/remove members. A member's redeploy still needs their own connected GitHub
+account to read the repository. Membership is about managing the deployment, not
+about who can pass the app's SSO gate.
+
+```python
+list_app_members(app_name="weather")
+```
+
+Returns `your_role` and each member's `email`, `role`, and `status`. `pending`
+means that email has not signed in to paper-deploy yet; access starts with their
+first sign-in, after which they should connect GitHub on the dashboard.
+
+```python
+add_app_member(app_name="weather", email="teammate@example.com")
+```
+
+Only on the user's explicit request, for the exact email they name. The email's
+domain must be approved for paper-deploy and for the GitHub organization that
+owns the app's repository; report a domain or organization refusal instead of
+trying another address. Adding an existing member returns `already_member`.
+There is no org-wide sharing and no tool to make someone an owner.
+
+```python
+remove_app_member(app_name="weather", email="teammate@example.com")
+```
+
+Takes effect on the member's next request. It does not revoke App API keys they
+created; point the user to the dashboard to review keys. Members cannot manage
+members or destroy the app: report the owner-only refusal instead of retrying.
+
 ## Container Lifecycle
 
 Use these only for the user's intended action on the identified deployment:
@@ -313,6 +350,7 @@ destroy_container(run_id="1778174516-weather")
 ```
 
 Permanently deletes the container and on-container data; history is retained.
+Owner only: members of a shared app are refused.
 Standalone PostgreSQL databases are not deleted; deleting one is a separate explicit action.
 Ensure the user intended deletion of that exact deployment. Never use destroy
 as automatic repair or cleanup after a failure. DNS cleanup is best-effort and
